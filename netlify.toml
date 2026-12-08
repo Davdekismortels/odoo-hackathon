@@ -1,15 +1,20 @@
 [build]
   base = "."
-  command = "npm run build --workspace=packages/shared && npm run build --workspace=apps/web"
+  command = "npm run build --workspace=packages/shared && npm run build --workspace=apps/api && npm run build --workspace=apps/web"
   publish = "apps/web/dist"
 
 [build.environment]
   NODE_VERSION = "20"
 
-# Proxy API requests to the Render backend service in production.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["pino-pretty"]
+
+# Serve Express API directly via Netlify Functions (zero Render cold starts)
 [[redirects]]
   from = "/api/*"
-  to = "https://traveloop-api-k8bb.onrender.com/api/:splat"
+  to = "/.netlify/functions/api/:splat"
   status = 200
   force = true
 
