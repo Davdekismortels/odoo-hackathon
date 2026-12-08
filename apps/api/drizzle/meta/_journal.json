@@ -8,6 +8,13 @@
       "when": 1778404420592,
       "tag": "0000_fine_morg",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796733125732,
+      "tag": "0001_add_password_reset_tokens",
+      "breakpoints": true
     }
   ]
 }

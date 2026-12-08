@@ -24,12 +24,13 @@ process.env.LOG_LEVEL = "silent";
 const { default: app } = await import("../src/server.js");
 const { runMigrations } = await import("../src/db/migrate.js");
 const { runSeed } = await import("../src/db/seed.js");
-const { db, users, cities, activities, closeDb, buildMysqlSslConfig } = await import(
+const { db, users, cities, activities, passwordResetTokens, closeDb, buildMysqlSslConfig } = await import(
   "../src/db/index.js"
 );
 const { eq } = await import("drizzle-orm");
 const { validateJwtSecretForProduction } = await import("../src/config/env.js");
 const { verifyAccessToken, verifyRefreshToken } = await import("../src/utils/jwt.js");
+const { hashToken } = await import("../src/utils/crypto.js");
 
 let server: Server;
 let baseUrl: string;
@@ -201,6 +202,133 @@ describe("Traveloop API Integration & Security Regression Suite", () => {
 
     const deletedMe = await apiRequest("GET", "/api/v1/auth/me", { token: activeAccess });
     assert.equal(deletedMe.status, 404);
+  });
+
+  it("supports forgot-password and reset-password with non-enumeration, hashed one-time tokens, and session revocation", async () => {
+    const email = `reset-${Date.now()}@example.com`;
+    const oldPassword = "Password1!";
+    const newPassword = "NewPassword1!";
+
+    const signupRes = await apiRequest("POST", "/api/v1/auth/signup", {
+      body: { email, password: oldPassword, fullName: "Reset Traveler" },
+    });
+    assert.equal(signupRes.status, 201);
+    const userId = signupRes.body.data.user.id;
+    const oldRefreshToken = signupRes.body.data.refreshToken;
+
+    // Non-enumeration: unknown email returns 200 with generic message and no devResetToken
+    const unknownRes = await apiRequest("POST", "/api/v1/auth/forgot-password", {
+      body: { email: `missing-${Date.now()}@example.com` },
+    });
+    assert.equal(unknownRes.status, 200);
+    assert.equal(unknownRes.body.success, true);
+    assert.equal(unknownRes.body.data.devResetToken, undefined);
+
+    // Production mode suppresses devResetToken even for existing users
+    const prevNodeEnv = process.env.NODE_ENV;
+    let prodRes;
+    try {
+      process.env.NODE_ENV = "production";
+      prodRes = await apiRequest("POST", "/api/v1/auth/forgot-password", {
+        body: { email },
+      });
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+    }
+    assert.equal(prodRes.status, 200);
+    assert.equal(prodRes.body.data.message, unknownRes.body.data.message);
+    assert.equal(prodRes.body.data.devResetToken, undefined);
+
+    // Dev/test mode issues devResetToken and stores SHA-256 hash only
+    const forgotRes = await apiRequest("POST", "/api/v1/auth/forgot-password", {
+      body: { email },
+    });
+    assert.equal(forgotRes.status, 200);
+    assert.equal(forgotRes.body.data.message, unknownRes.body.data.message);
+    const devResetToken = forgotRes.body.data.devResetToken;
+    assert.equal(typeof devResetToken, "string");
+    assert.ok(devResetToken.length >= 32);
+
+    const tokenRows = await db
+      .select()
+      .from(passwordResetTokens)
+      .where(eq(passwordResetTokens.userId, userId));
+    assert.equal(tokenRows.length, 2);
+    const activeTokenRow = tokenRows.find((r) => r.tokenHash === hashToken(devResetToken));
+    assert.ok(activeTokenRow);
+    assert.notEqual(activeTokenRow.tokenHash, devResetToken);
+    assert.equal(activeTokenRow.usedAt, null);
+    const supersededRow = tokenRows.find((r) => r.id !== activeTokenRow.id);
+    assert.ok(supersededRow);
+    assert.notEqual(supersededRow.usedAt, null);
+
+    // Weak new password is rejected by Zod validation
+    const weakResetRes = await apiRequest("POST", "/api/v1/auth/reset-password", {
+      body: { token: devResetToken, newPassword: "weak" },
+    });
+    assert.equal(weakResetRes.status, 400);
+
+    // Invalid token is rejected
+    const invalidTokenRes = await apiRequest("POST", "/api/v1/auth/reset-password", {
+      body: { token: "non-existent-reset-token", newPassword },
+    });
+    assert.equal(invalidTokenRes.status, 400);
+
+    // Expired token is rejected
+    const expiredRawToken = "expired-raw-token-for-test";
+    await db.insert(passwordResetTokens).values({
+      id: crypto.randomUUID(),
+      userId,
+      tokenHash: hashToken(expiredRawToken),
+      expiresAt: "2000-01-01 00:00:00",
+    });
+    const expiredTokenRes = await apiRequest("POST", "/api/v1/auth/reset-password", {
+      body: { token: expiredRawToken, newPassword },
+    });
+    assert.equal(expiredTokenRes.status, 400);
+
+    // Valid reset succeeds
+    const resetRes = await apiRequest("POST", "/api/v1/auth/reset-password", {
+      body: { token: devResetToken, newPassword },
+    });
+    assert.equal(resetRes.status, 200);
+    assert.equal(resetRes.body.success, true);
+
+    // Reused token is rejected
+    const reuseRes = await apiRequest("POST", "/api/v1/auth/reset-password", {
+      body: { token: devResetToken, newPassword: "AnotherPassword1!" },
+    });
+    assert.equal(reuseRes.status, 400);
+
+    // Old refresh session is revoked
+    const oldRefreshRes = await apiRequest("POST", "/api/v1/auth/refresh", {
+      body: { refreshToken: oldRefreshToken },
+    });
+    assert.equal(oldRefreshRes.status, 401);
+
+    // Old password no longer works
+    const oldLoginRes = await apiRequest("POST", "/api/v1/auth/login", {
+      body: { email, password: oldPassword },
+    });
+    assert.equal(oldLoginRes.status, 401);
+
+    // New password works and issues fresh tokens
+    const newLoginRes = await apiRequest("POST", "/api/v1/auth/login", {
+      body: { email, password: newPassword },
+    });
+    assert.equal(newLoginRes.status, 200);
+    assert.ok(newLoginRes.body.data.accessToken);
+    assert.ok(newLoginRes.body.data.refreshToken);
+
+    // Soft-deleted user cannot obtain devResetToken
+    await apiRequest("DELETE", "/api/v1/auth/account", {
+      token: newLoginRes.body.data.accessToken,
+    });
+    const deletedForgotRes = await apiRequest("POST", "/api/v1/auth/forgot-password", {
+      body: { email },
+    });
+    assert.equal(deletedForgotRes.status, 200);
+    assert.equal(deletedForgotRes.body.data.devResetToken, undefined);
   });
 
   it("enforces RBAC 403 on /admin/* for non-admin users and SQL search for admins (BUG-T1, BUG-T2)", async () => {
@@ -468,6 +596,7 @@ describe("Traveloop API Integration & Security Regression Suite", () => {
     const expectedTables = [
       "users",
       "sessions",
+      "password_reset_tokens",
       "audit_logs",
       "countries",
       "cities",

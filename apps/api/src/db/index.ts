@@ -110,6 +110,7 @@ export const db = drizzleInstance;
 // Re-export dialect-matched Drizzle table definitions typed against the shared table shapes
 export const users = (isMysql ? mysqlSchema.users : sqliteSchema.users) as typeof sqliteSchema.users;
 export const sessions = (isMysql ? mysqlSchema.sessions : sqliteSchema.sessions) as typeof sqliteSchema.sessions;
+export const passwordResetTokens = (isMysql ? mysqlSchema.passwordResetTokens : sqliteSchema.passwordResetTokens) as typeof sqliteSchema.passwordResetTokens;
 export const auditLogs = (isMysql ? mysqlSchema.auditLogs : sqliteSchema.auditLogs) as typeof sqliteSchema.auditLogs;
 export const countries = (isMysql ? mysqlSchema.countries : sqliteSchema.countries) as typeof sqliteSchema.countries;
 export const cities = (isMysql ? mysqlSchema.cities : sqliteSchema.cities) as typeof sqliteSchema.cities;

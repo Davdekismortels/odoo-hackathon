@@ -53,6 +53,24 @@ export const sessions = mysqlTable(
   })
 );
 
+export const passwordResetTokens = mysqlTable(
+  "password_reset_tokens",
+  {
+    id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
+    userId: varchar("user_id", { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 128 }).notNull(),
+    expiresAt: datetime("expires_at", { mode: "string" }).notNull(),
+    usedAt: datetime("used_at", { mode: "string" }),
+    createdAt: datetime("created_at", { mode: "string" }).default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => ({
+    userIdx: index("idx_prt_user").on(table.userId),
+    tokenHashIdx: uniqueIndex("uq_prt_token_hash").on(table.tokenHash),
+  })
+);
+
 export const auditLogs = mysqlTable(
   "audit_logs",
   {

@@ -108,3 +108,15 @@ export const deleteAccount = asyncHandler(async (req: Request, res: Response) =>
   await authService.logout(req.user!.id);
   res.json({ success: true, data: { message: "Account deleted" } });
 });
+
+// POST /api/v1/auth/forgot-password
+export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
+  const result = await authService.forgotPassword(req.body);
+  res.json({ success: true, data: result });
+});
+
+// POST /api/v1/auth/reset-password
+export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
+  await authService.resetPassword(req.body);
+  res.json({ success: true, data: { message: "Password has been reset successfully" } });
+});

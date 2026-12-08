@@ -1,5 +1,5 @@
 import { eq, and, gt, isNull } from "drizzle-orm";
-import { db, users, sessions, toDbTimestamp } from "../db/index.js";
+import { db, users, sessions, passwordResetTokens, toDbTimestamp, withTransaction } from "../db/index.js";
 
 export type NewUser = typeof users.$inferInsert;
 export type UserRow = typeof users.$inferSelect;
@@ -90,4 +90,92 @@ export async function softDeleteUser(id: string): Promise<void> {
     .update(users)
     .set({ deletedAt: now, updatedAt: now })
     .where(eq(users.id, id));
+}
+
+// ==================== PASSWORD RESET TOKENS ====================
+
+export type NewPasswordResetToken = typeof passwordResetTokens.$inferInsert;
+export type PasswordResetTokenRow = typeof passwordResetTokens.$inferSelect;
+
+export async function createPasswordResetToken(data: NewPasswordResetToken): Promise<void> {
+  await db.insert(passwordResetTokens).values(data);
+}
+
+export async function invalidateUserPasswordResetTokens(userId: string): Promise<void> {
+  const now = toDbTimestamp();
+  await db
+    .update(passwordResetTokens)
+    .set({ usedAt: now })
+    .where(and(eq(passwordResetTokens.userId, userId), isNull(passwordResetTokens.usedAt)));
+}
+
+export async function findValidPasswordResetToken(
+  tokenHash: string
+): Promise<PasswordResetTokenRow | undefined> {
+  const now = toDbTimestamp();
+  const results = await db
+    .select()
+    .from(passwordResetTokens)
+    .where(
+      and(
+        eq(passwordResetTokens.tokenHash, tokenHash),
+        isNull(passwordResetTokens.usedAt),
+        gt(passwordResetTokens.expiresAt, now)
+      )
+    )
+    .limit(1);
+  return results[0];
+}
+
+export async function completePasswordReset(
+  resetTokenId: string,
+  userId: string,
+  passwordHash: string
+): Promise<boolean> {
+  return withTransaction(async (tx) => {
+    const now = toDbTimestamp();
+    const valid = await tx
+      .select()
+      .from(passwordResetTokens)
+      .where(
+        and(
+          eq(passwordResetTokens.id, resetTokenId),
+          eq(passwordResetTokens.userId, userId),
+          isNull(passwordResetTokens.usedAt),
+          gt(passwordResetTokens.expiresAt, now)
+        )
+      )
+      .limit(1);
+
+    if (!valid[0]) {
+      return false;
+    }
+
+    const activeUsers = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+      .limit(1);
+
+    if (!activeUsers[0]) {
+      return false;
+    }
+
+    await tx
+      .update(passwordResetTokens)
+      .set({ usedAt: now })
+      .where(eq(passwordResetTokens.id, resetTokenId));
+
+    await tx
+      .update(users)
+      .set({ passwordHash, updatedAt: now })
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+
+    await tx
+      .update(sessions)
+      .set({ revoked: true })
+      .where(eq(sessions.userId, userId));
+
+    return true;
+  });
 }

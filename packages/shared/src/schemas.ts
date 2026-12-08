@@ -14,19 +14,23 @@ const httpUrlSchema = z
 
 // ==================== AUTH SCHEMAS ====================
 
+const emailSchema = z
+  .string()
+  .email("Invalid email address")
+  .max(254)
+  .transform((v) => v.toLowerCase().trim());
+
+const strongPasswordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(72, "Password must be at most 72 characters")
+  .regex(/[A-Z]/, "Must contain at least one uppercase letter")
+  .regex(/[0-9]/, "Must contain at least one number")
+  .regex(/[^A-Za-z0-9]/, "Must contain at least one special character");
+
 export const signupSchema = z.object({
-  email: z
-    .string()
-    .email("Invalid email address")
-    .max(254)
-    .transform((v) => v.toLowerCase().trim()),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .max(72, "Password must be at most 72 characters")
-    .regex(/[A-Z]/, "Must contain at least one uppercase letter")
-    .regex(/[0-9]/, "Must contain at least one number")
-    .regex(/[^A-Za-z0-9]/, "Must contain at least one special character"),
+  email: emailSchema,
+  password: strongPasswordSchema,
   fullName: z
     .string()
     .min(2, "Name must be at least 2 characters")
@@ -35,11 +39,17 @@ export const signupSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z
-    .string()
-    .email("Invalid email address")
-    .transform((v) => v.toLowerCase().trim()),
+  email: emailSchema,
   password: z.string().min(1, "Password is required"),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, "Reset token is required").max(256).trim(),
+  newPassword: strongPasswordSchema,
 });
 
 // ==================== TRIP SCHEMAS ====================
@@ -145,6 +155,8 @@ export const citySearchSchema = z.object({
 
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type CreateTripInput = z.infer<typeof createTripSchema>;
 export type UpdateTripInput = z.infer<typeof updateTripSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

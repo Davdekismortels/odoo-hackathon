@@ -68,3 +68,19 @@ api.interceptors.response.use(
   }
 );
 
+export interface ForgotPasswordResponse {
+  message: string;
+  devResetToken?: string;
+}
+
+export const authApi = {
+  forgotPassword: async (email: string): Promise<ForgotPasswordResponse> => {
+    const { data } = await api.post("/auth/forgot-password", { email });
+    return data.data;
+  },
+  resetPassword: async (token: string, newPassword: string): Promise<{ message: string }> => {
+    const { data } = await api.post("/auth/reset-password", { token, newPassword });
+    return data.data;
+  },
+};
+

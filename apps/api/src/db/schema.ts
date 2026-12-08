@@ -220,3 +220,16 @@ export const auditLogs = sqliteTable("audit_logs", {
   userIdx: index("idx_audit_user").on(table.userId),
   createdIdx: index("idx_audit_created").on(table.createdAt),
 }));
+
+// ==================== 16. PASSWORD_RESET_TOKENS ====================
+export const passwordResetTokens = sqliteTable("password_reset_tokens", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  usedAt: text("used_at"),
+  createdAt: text("created_at").default(sql`(datetime('now'))`),
+}, (table) => ({
+  userIdx: index("idx_prt_user").on(table.userId),
+  tokenHashIdx: uniqueIndex("uq_prt_token_hash").on(table.tokenHash),
+}));

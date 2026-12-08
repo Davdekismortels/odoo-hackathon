@@ -1,9 +1,9 @@
 import { hashPassword, verifyPassword } from "../utils/password.js";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../utils/jwt.js";
-import { hashToken, addDays } from "../utils/crypto.js";
+import { hashToken, generateToken, addDays } from "../utils/crypto.js";
 import { toDbTimestamp } from "../db/index.js";
 import * as userRepo from "../repositories/user.repository.js";
-import type { SignupInput, LoginInput } from "@traveloop/shared";
+import type { SignupInput, LoginInput, ForgotPasswordInput, ResetPasswordInput } from "@traveloop/shared";
 
 interface AuthTokens {
   accessToken: string;
@@ -112,6 +112,71 @@ export async function refresh(
 
 export async function logout(userId: string): Promise<void> {
   await userRepo.revokeAllUserSessions(userId);
+}
+
+// ==================== FORGOT / RESET PASSWORD ====================
+
+const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
+const FORGOT_PASSWORD_GENERIC_MESSAGE =
+  "If an account with that email exists, a password reset link has been sent.";
+
+export async function forgotPassword(
+  input: ForgotPasswordInput
+): Promise<{ message: string; devResetToken?: string }> {
+  const user = await userRepo.findUserByEmail(input.email);
+  if (!user) {
+    return { message: FORGOT_PASSWORD_GENERIC_MESSAGE };
+  }
+
+  await userRepo.invalidateUserPasswordResetTokens(user.id);
+
+  const rawToken = generateToken(32);
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = toDbTimestamp(new Date(Date.now() + RESET_TOKEN_TTL_MS));
+
+  await userRepo.createPasswordResetToken({
+    id: crypto.randomUUID(),
+    userId: user.id,
+    tokenHash,
+    expiresAt,
+  });
+
+  if (process.env.NODE_ENV !== "production") {
+    return {
+      message: FORGOT_PASSWORD_GENERIC_MESSAGE,
+      devResetToken: rawToken,
+    };
+  }
+
+  return { message: FORGOT_PASSWORD_GENERIC_MESSAGE };
+}
+
+export async function resetPassword(input: ResetPasswordInput): Promise<void> {
+  const tokenHash = hashToken(input.token);
+  const resetRecord = await userRepo.findValidPasswordResetToken(tokenHash);
+  if (!resetRecord) {
+    throw Object.assign(new Error("Invalid or expired password reset token"), {
+      code: "INVALID_TOKEN",
+      status: 400,
+    });
+  }
+
+  const user = await userRepo.findUserById(resetRecord.userId);
+  if (!user) {
+    throw Object.assign(new Error("Invalid or expired password reset token"), {
+      code: "INVALID_TOKEN",
+      status: 400,
+    });
+  }
+
+  const passwordHash = await hashPassword(input.newPassword);
+  const completed = await userRepo.completePasswordReset(resetRecord.id, user.id, passwordHash);
+  if (!completed) {
+    throw Object.assign(new Error("Invalid or expired password reset token"), {
+      code: "INVALID_TOKEN",
+      status: 400,
+    });
+  }
 }
 
 // ==================== HELPERS ====================
