@@ -9,7 +9,10 @@ import * as sqliteSchema from "./schema.js";
 import * as mysqlSchema from "./schema.mysql.js";
 import { env } from "../config/env.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __dirname =
+  typeof import.meta?.url === "string"
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : process.cwd();
 const apiRoot = path.resolve(__dirname, "../..");
 
 export const dbDialect = env.DB_DIALECT;
