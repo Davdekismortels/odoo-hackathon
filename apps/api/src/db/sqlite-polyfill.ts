@@ -1,18 +1,41 @@
-import { DatabaseSync } from "node:sqlite";
+import { createRequire } from "node:module";
 
-export default class Database extends DatabaseSync {
+function loadDatabaseSync(): any {
+  const builtin =
+    typeof (process as any).getBuiltinModule === "function"
+      ? (process as any).getBuiltinModule("node:sqlite")
+      : undefined;
+  if (builtin?.DatabaseSync) {
+    return builtin.DatabaseSync;
+  }
+  const req = createRequire(import.meta.url);
+  return req("node:sqlite").DatabaseSync;
+}
+
+export default class Database {
+  private inner: any;
+
   constructor(path: string) {
-    super(path);
+    const DatabaseSyncCtor = loadDatabaseSync();
+    this.inner = new DatabaseSyncCtor(path);
+  }
+
+  exec(sql: string) {
+    return this.inner.exec(sql);
+  }
+
+  close() {
+    return this.inner.close();
   }
 
   pragma(sql: string) {
-    return this.exec(`PRAGMA ${sql}`);
+    return this.inner.exec(`PRAGMA ${sql}`);
   }
 
   prepare(sql: string) {
-    const stmt = super.prepare(sql) as any;
-    stmt.raw = function() {
-      if (typeof stmt.setReturnArrays === 'function') {
+    const stmt = this.inner.prepare(sql) as any;
+    stmt.raw = function () {
+      if (typeof stmt.setReturnArrays === "function") {
         stmt.setReturnArrays(true);
       }
       return stmt;
