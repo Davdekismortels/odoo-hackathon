@@ -42,7 +42,7 @@ const dbDialect = rawDialect === "mysql" ? "mysql" : "sqlite";
 
 export const env = {
   NODE_ENV: process.env.NODE_ENV || "development",
-  API_PORT: parseInt(process.env.API_PORT || "4000", 10),
+  API_PORT: parseInt(process.env.PORT || process.env.API_PORT || "4000", 10),
   API_HOST: process.env.API_HOST || "localhost",
   CORS_ORIGIN: process.env.CORS_ORIGIN || "http://localhost:5173",
   // Falls back to a randomly generated secret in development/test
