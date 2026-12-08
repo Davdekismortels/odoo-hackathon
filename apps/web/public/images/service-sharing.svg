@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <defs>
+    <linearGradient id="shBg" x1="0" y1="0" x2="400" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D141F" />
+      <stop offset="100%" stop-color="#141418" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" rx="16" fill="url(#shBg)" />
+  <circle cx="320" cy="56" r="80" fill="#3B82F6" fill-opacity="0.16" />
+
+  <!-- Public Link Card -->
+  <rect x="28" y="30" width="344" height="62" rx="12" fill="#18181D" stroke="rgba(255,255,255,0.14)" />
+  <circle cx="54" cy="61" r="14" fill="rgba(37,99,235,0.22)" />
+  <circle cx="54" cy="61" r="5" fill="#60A5FA" />
+  <text x="80" y="56" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">traveloop.app/p/nordic-summer</text>
+  <text x="80" y="73" font-family="Inter, system-ui, sans-serif" font-size="10.5" fill="#A1A1AA">1-Click Public Clone Enabled</text>
+  <rect x="292" y="48" width="64" height="26" rx="8" fill="#FFFFFF" />
+  <text x="324" y="65" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#000000">Clone</text>
+
+  <!-- Analytics Sparkline Card -->
+  <rect x="28" y="108" width="344" height="122" rx="12" fill="#18181D" stroke="rgba(255,255,255,0.14)" />
+  <text x="46" y="132" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#A1A1AA">ADMIN &amp; COMMUNITY ANALYTICS</text>
+
+  <text x="46" y="160" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">4,820</text>
+  <text x="46" y="176" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#A1A1AA">Trip Views</text>
+
+  <text x="148" y="160" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="800" fill="#10B981">612</text>
+  <text x="148" y="176" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#A1A1AA">Clones</text>
+
+  <!-- Sparkline -->
+  <path d="M46 212 L94 200 L142 204 L190 184 L238 190 L286 154 L348 138" stroke="#3B82F6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="348" cy="138" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="2" />
+</svg>

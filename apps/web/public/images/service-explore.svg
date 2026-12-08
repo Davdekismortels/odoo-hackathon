@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <defs>
+    <linearGradient id="exBg" x1="0" y1="0" x2="400" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#120F1D" />
+      <stop offset="100%" stop-color="#141418" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" rx="16" fill="url(#exBg)" />
+  <circle cx="340" cy="210" r="85" fill="#8B5CF6" fill-opacity="0.16" />
+
+  <!-- Search bar -->
+  <rect x="28" y="28" width="344" height="36" rx="10" fill="#18181D" stroke="rgba(255,255,255,0.14)" />
+  <circle cx="48" cy="46" r="6" stroke="#93C5FD" stroke-width="2" />
+  <line x1="52.5" y1="50.5" x2="56" y2="54" stroke="#93C5FD" stroke-width="2" stroke-linecap="round" />
+  <text x="66" y="50" font-family="Inter, system-ui, sans-serif" font-size="11.5" fill="#A1A1AA">Search cities, culture, food, nature…</text>
+
+  <!-- City Card 1 -->
+  <rect x="28" y="80" width="164" height="148" rx="12" fill="#18181D" stroke="rgba(255,255,255,0.14)" />
+  <rect x="38" y="90" width="144" height="66" rx="8" fill="#1E293B" />
+  <path d="M52 144 L82 114 L108 134 L132 108 L168 144 Z" fill="#3B82F6" fill-opacity="0.45" />
+  <circle cx="152" cy="108" r="8" fill="#F59E0B" />
+  <text x="40" y="176" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Kyoto · JP</text>
+  <text x="40" y="193" font-family="Inter, system-ui, sans-serif" font-size="10.5" fill="#A1A1AA">Culture · Food · Shrines</text>
+  <rect x="40" y="203" width="66" height="16" rx="6" fill="rgba(37,99,235,0.22)" />
+  <text x="73" y="214" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="600" fill="#93C5FD">+ Add Stop</text>
+
+  <!-- City Card 2 -->
+  <rect x="208" y="80" width="164" height="148" rx="12" fill="#18181D" stroke="rgba(255,255,255,0.14)" />
+  <rect x="218" y="90" width="144" height="66" rx="8" fill="#1E293B" />
+  <path d="M230 144 L264 118 L292 136 L322 104 L350 144 Z" fill="#10B981" fill-opacity="0.45" />
+  <circle cx="246" cy="110" r="8" fill="#60A5FA" />
+  <text x="220" y="176" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Reykjavik · IS</text>
+  <text x="220" y="193" font-family="Inter, system-ui, sans-serif" font-size="10.5" fill="#A1A1AA">Nature · Adventure</text>
+  <rect x="220" y="203" width="66" height="16" rx="6" fill="rgba(16,185,129,0.2)" />
+  <text x="253" y="214" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="600" fill="#6EE7B7">12 Activities</text>
+</svg>

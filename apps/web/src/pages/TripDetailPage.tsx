@@ -5,17 +5,46 @@ import { usePublishTrip, useUnpublishTrip } from "../hooks/usePublic";
 import { exploreApi, type City } from "../lib/trips.api";
 import { X, MapPin, Calendar, Share2 } from "lucide-react";
 import { getTripHeaderStyle } from "../lib/images";
+import {
+  STOP_DATE_MIN,
+  STOP_DATE_MAX,
+  toDateInputValue,
+  validateStopDates,
+  extractApiErrorMessage,
+} from "../lib/dateUtils";
 
 const XIcon = () => <X size={16} strokeWidth={2.5} />;
 const PinIcon = () => <MapPin size={14} strokeWidth={2} />;
 
-function AddStopModal({ tripId, onClose }: { tripId: string; onClose: () => void }) {
+function AddStopModal({
+  tripId,
+  tripStartDate,
+  tripEndDate,
+  onClose,
+}: {
+  tripId: string;
+  tripStartDate?: string;
+  tripEndDate?: string;
+  onClose: () => void;
+}) {
   const addStop = useAddStop(tripId);
   const [citySearch, setCitySearch] = useState("");
   const [cities, setCities] = useState<City[]>([]);
   const [selectedCity, setSelectedCity] = useState<City | null>(null);
-  const [form, setForm] = useState({ arrivalDate: "", departureDate: "", accommodation: "", notes: "" });
+  const initialArrival = toDateInputValue(tripStartDate);
+  const initialDepartureRaw = toDateInputValue(tripEndDate);
+  const initialDeparture =
+    initialDepartureRaw && initialArrival && initialDepartureRaw < initialArrival
+      ? initialArrival
+      : initialDepartureRaw;
+  const [form, setForm] = useState({
+    arrivalDate: initialArrival,
+    departureDate: initialDeparture,
+    accommodation: "",
+    notes: "",
+  });
   const [searching, setSearching] = useState(false);
+  const [error, setError] = useState("");
 
   const searchCities = async (q: string) => {
     if (!q.trim()) { setCities([]); return; }
@@ -24,14 +53,42 @@ function AddStopModal({ tripId, onClose }: { tripId: string; onClose: () => void
     finally { setSearching(false); }
   };
 
+  const handleArrivalChange = (nextArrival: string) => {
+    setError("");
+    setForm((f) => ({
+      ...f,
+      arrivalDate: nextArrival,
+      departureDate:
+        nextArrival && f.departureDate && nextArrival > f.departureDate
+          ? nextArrival
+          : f.departureDate,
+    }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCity || !form.arrivalDate || !form.departureDate) return;
-    await addStop.mutateAsync({
-      cityId: selectedCity.id, arrivalDate: form.arrivalDate, departureDate: form.departureDate,
-      accommodation: form.accommodation || undefined, notes: form.notes || undefined,
-    });
-    onClose();
+    setError("");
+    if (!selectedCity) {
+      setError("Please select a city.");
+      return;
+    }
+    const dateError = validateStopDates(form.arrivalDate, form.departureDate);
+    if (dateError) {
+      setError(dateError);
+      return;
+    }
+    try {
+      await addStop.mutateAsync({
+        cityId: selectedCity.id,
+        arrivalDate: form.arrivalDate,
+        departureDate: form.departureDate,
+        accommodation: form.accommodation || undefined,
+        notes: form.notes || undefined,
+      });
+      onClose();
+    } catch (err) {
+      setError(extractApiErrorMessage(err, "Failed to add stop"));
+    }
   };
 
   return (
@@ -42,6 +99,7 @@ function AddStopModal({ tripId, onClose }: { tripId: string; onClose: () => void
           <button className="btn-ghost-sm modal-close" onClick={onClose} aria-label="Close"><XIcon /></button>
         </div>
         <form onSubmit={handleSubmit} className="modal-form">
+          {error && <div className="alert alert--error">{error}</div>}
           <div className="field">
             <label className="field-label">City</label>
             {selectedCity ? (
@@ -61,7 +119,7 @@ function AddStopModal({ tripId, onClose }: { tripId: string; onClose: () => void
                   <ul className="city-dropdown">
                     {cities.map((c) => (
                       <li key={c.id} className="city-option"
-                        onClick={() => { setSelectedCity(c); setCities([]); setCitySearch(""); }}>
+                        onClick={() => { setSelectedCity(c); setCities([]); setCitySearch(""); setError(""); }}>
                         <PinIcon /> {c.name}
                         {c.countryCode && <span className="city-cc">{c.countryCode}</span>}
                       </li>
@@ -75,13 +133,27 @@ function AddStopModal({ tripId, onClose }: { tripId: string; onClose: () => void
           <div className="field-row">
             <div className="field">
               <label className="field-label">Arrival</label>
-              <input type="date" className="field-input" value={form.arrivalDate}
-                onChange={(e) => setForm((f) => ({ ...f, arrivalDate: e.target.value }))} required />
+              <input
+                type="date"
+                className="field-input"
+                value={form.arrivalDate}
+                min={STOP_DATE_MIN}
+                max={STOP_DATE_MAX}
+                onChange={(e) => handleArrivalChange(e.target.value)}
+                required
+              />
             </div>
             <div className="field">
               <label className="field-label">Departure</label>
-              <input type="date" className="field-input" value={form.departureDate} min={form.arrivalDate}
-                onChange={(e) => setForm((f) => ({ ...f, departureDate: e.target.value }))} required />
+              <input
+                type="date"
+                className="field-input"
+                value={form.departureDate}
+                min={form.arrivalDate || STOP_DATE_MIN}
+                max={STOP_DATE_MAX}
+                onChange={(e) => { setError(""); setForm((f) => ({ ...f, departureDate: e.target.value })); }}
+                required
+              />
             </div>
           </div>
 
@@ -295,7 +367,14 @@ export function TripDetailPage() {
         )}
       </section>
 
-      {showAddStop && <AddStopModal tripId={id!} onClose={() => setShowAddStop(false)} />}
+      {showAddStop && (
+        <AddStopModal
+          tripId={id!}
+          tripStartDate={trip.startDate}
+          tripEndDate={trip.endDate}
+          onClose={() => setShowAddStop(false)}
+        />
+      )}
     </div>
   );
 }

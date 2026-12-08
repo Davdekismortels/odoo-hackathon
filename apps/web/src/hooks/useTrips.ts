@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { tripsApi, stopsApi, type CreateTripPayload, type CreateStopPayload } from "../lib/trips.api";
+import { extractApiErrorMessage } from "../lib/dateUtils";
 import toast from "react-hot-toast";
 
 const KEYS = {
@@ -65,7 +66,7 @@ export function useAddStop(tripId: string) {
       qc.invalidateQueries({ queryKey: KEYS.trip(tripId) });
       toast.success("Stop added 📍");
     },
-    onError: () => toast.error("Failed to add stop"),
+    onError: (err) => toast.error(extractApiErrorMessage(err, "Failed to add stop")),
   });
 }
 

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <defs>
+    <linearGradient id="itBg" x1="0" y1="0" x2="400" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D111A" />
+      <stop offset="100%" stop-color="#141418" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" rx="16" fill="url(#itBg)" />
+  <circle cx="330" cy="40" r="90" fill="#2563EB" fill-opacity="0.14" />
+
+  <!-- Timeline Connector -->
+  <line x1="66" y1="62" x2="66" y2="202" stroke="rgba(96,165,250,0.45)" stroke-width="2.5" stroke-dasharray="4 4" />
+
+  <!-- Stop 1 -->
+  <circle cx="66" cy="64" r="13" fill="#2563EB" />
+  <text x="66" y="68" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">1</text>
+  <rect x="96" y="40" width="264" height="48" rx="10" fill="#18181D" stroke="rgba(255,255,255,0.14)" />
+  <text x="114" y="61" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Lisbon · Arrival</text>
+  <text x="114" y="77" font-family="Inter, system-ui, sans-serif" font-size="10.5" fill="#A1A1AA">Day 1–3 · Alfama &amp; Tram 28</text>
+  <rect x="304" y="54" width="42" height="18" rx="6" fill="rgba(37,99,235,0.2)" />
+  <text x="325" y="66" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="600" fill="#93C5FD">3d</text>
+
+  <!-- Stop 2 -->
+  <circle cx="66" cy="130" r="13" fill="#3B82F6" />
+  <text x="66" y="134" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">2</text>
+  <rect x="96" y="106" width="264" height="48" rx="10" fill="#18181D" stroke="rgba(59,130,246,0.4)" />
+  <text x="114" y="127" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Porto · Riverside Stay</text>
+  <text x="114" y="143" font-family="Inter, system-ui, sans-serif" font-size="10.5" fill="#A1A1AA">Day 4–6 · Reorderable Stop</text>
+  <rect x="304" y="120" width="42" height="18" rx="6" fill="rgba(59,130,246,0.2)" />
+  <text x="325" y="132" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="600" fill="#93C5FD">3d</text>
+
+  <!-- Stop 3 -->
+  <circle cx="66" cy="196" r="13" fill="#10B981" />
+  <text x="66" y="200" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">3</text>
+  <rect x="96" y="172" width="264" height="48" rx="10" fill="#18181D" stroke="rgba(255,255,255,0.14)" />
+  <text x="114" y="193" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Faro · Coastal Finish</text>
+  <text x="114" y="209" font-family="Inter, system-ui, sans-serif" font-size="10.5" fill="#A1A1AA">Day 7–9 · Benagil Kayaking</text>
+  <rect x="304" y="186" width="42" height="18" rx="6" fill="rgba(16,185,129,0.2)" />
+  <text x="325" y="198" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="600" fill="#6EE7B7">3d</text>
+</svg>

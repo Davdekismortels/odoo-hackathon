@@ -5,6 +5,13 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { tripsApi, stopsApi } from "../lib/trips.api";
 import { getTripImageUrl } from "../lib/images";
+import {
+  STOP_DATE_MIN,
+  STOP_DATE_MAX,
+  toDateInputValue,
+  validateStopDates,
+  extractApiErrorMessage,
+} from "../lib/dateUtils";
 
 interface City { id: string; name: string; countryCode: string; latitude: number | null; longitude: number | null; description: string | null; imageUrl: string | null; popularity: number | null; }
 interface Activity { id: string; cityId: string; name: string; category: string | null; description: string | null; imageUrl: string | null; estimatedCost: number | null; durationMin: number | null; }
@@ -39,16 +46,61 @@ function AddToTripModal({ city, onClose }: { city: City; onClose: () => void }) 
   const { data: trips = [], isLoading: tripsLoading } = useQuery({ queryKey: ["trips"], queryFn: tripsApi.list });
   const activeTrips = trips.filter((t) => t.status === "planning" || t.status === "booked");
 
+  const handleTripChange = (tripId: string) => {
+    setSelectedTripId(tripId);
+    setError("");
+    const trip = activeTrips.find((t) => t.id === tripId);
+    if (trip) {
+      const start = toDateInputValue(trip.startDate);
+      const end = toDateInputValue(trip.endDate);
+      setArrivalDate(start);
+      setDepartureDate(end && start && end < start ? start : end);
+    } else {
+      setArrivalDate("");
+      setDepartureDate("");
+    }
+  };
+
+  const handleArrivalChange = (nextArrival: string) => {
+    setArrivalDate(nextArrival);
+    setError("");
+    if (nextArrival && departureDate && nextArrival > departureDate) {
+      setDepartureDate(nextArrival);
+    }
+  };
+
   const addMutation = useMutation({
     mutationFn: () => {
-      if (!selectedTripId || !arrivalDate || !departureDate) throw new Error("Please select a trip and dates");
+      if (!selectedTripId) throw new Error("Please select a trip.");
+      const dateError = validateStopDates(arrivalDate, departureDate);
+      if (dateError) throw new Error(dateError);
       return stopsApi.add(selectedTripId, { cityId: city.id, arrivalDate, departureDate });
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["trips"] }); queryClient.invalidateQueries({ queryKey: ["trip", selectedTripId] }); onClose(); navigate(`/trips/${selectedTripId}`); },
-    onError: (err: any) => { setError(err.message || "Failed to add stop"); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["trips"] });
+      queryClient.invalidateQueries({ queryKey: ["trips", selectedTripId] });
+      onClose();
+      navigate(`/trips/${selectedTripId}`);
+    },
+    onError: (err: unknown) => {
+      setError(extractApiErrorMessage(err, "Failed to add stop"));
+    },
   });
 
-  const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); setError(""); addMutation.mutate(); };
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!selectedTripId) {
+      setError("Please select a trip.");
+      return;
+    }
+    const dateError = validateStopDates(arrivalDate, departureDate);
+    if (dateError) {
+      setError(dateError);
+      return;
+    }
+    addMutation.mutate();
+  };
 
   return (
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -69,7 +121,7 @@ function AddToTripModal({ city, onClose }: { city: City; onClose: () => void }) 
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
               <div className="field">
                 <label className="field-label">Select Trip</label>
-                <select className="field-input" value={selectedTripId} onChange={(e) => setSelectedTripId(e.target.value)} required>
+                <select className="field-input" value={selectedTripId} onChange={(e) => handleTripChange(e.target.value)} required>
                   <option value="">-- Choose a trip --</option>
                   {activeTrips.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
@@ -77,11 +129,27 @@ function AddToTripModal({ city, onClose }: { city: City; onClose: () => void }) 
               <div className="field-row">
                 <div className="field">
                   <label className="field-label">Arrival Date</label>
-                  <input type="date" className="field-input" value={arrivalDate} onChange={(e) => setArrivalDate(e.target.value)} required />
+                  <input
+                    type="date"
+                    className="field-input"
+                    value={arrivalDate}
+                    min={STOP_DATE_MIN}
+                    max={STOP_DATE_MAX}
+                    onChange={(e) => handleArrivalChange(e.target.value)}
+                    required
+                  />
                 </div>
                 <div className="field">
                   <label className="field-label">Departure Date</label>
-                  <input type="date" className="field-input" value={departureDate} onChange={(e) => setDepartureDate(e.target.value)} required />
+                  <input
+                    type="date"
+                    className="field-input"
+                    value={departureDate}
+                    min={arrivalDate || STOP_DATE_MIN}
+                    max={STOP_DATE_MAX}
+                    onChange={(e) => { setDepartureDate(e.target.value); setError(""); }}
+                    required
+                  />
                 </div>
               </div>
               <div className="form-actions">

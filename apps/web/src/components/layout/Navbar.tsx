@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from "react";
 import { Globe } from "lucide-react";
 
 const NAV_LINKS = [
+  { to: "/", label: "Home" },
+  { to: "/dashboard", label: "Dashboard" },
   { to: "/trips", label: "My Trips" },
   { to: "/explore", label: "Explore" },
 ];
@@ -32,19 +34,28 @@ export function Navbar() {
     <nav className="navbar" role="navigation" aria-label="Main navigation">
       <div className="navbar-inner">
         {/* Logo */}
-        <Link to={isAuthenticated ? "/dashboard" : "/"} className="navbar-logo">
+        <Link to="/" className="navbar-logo">
           <Globe size={24} className="navbar-logo-icon" />
           <span className="navbar-logo-text">Traveloop</span>
         </Link>
 
         {isAuthenticated ? (
           <div className="navbar-actions">
-            {NAV_LINKS.map((link) => (
-              <Link key={link.to} to={link.to}
-                className={`nav-link${location.pathname.startsWith(link.to) ? " nav-link--active" : ""}`}>
-                {link.label}
-              </Link>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const isActive =
+                link.to === "/"
+                  ? location.pathname === "/"
+                  : location.pathname.startsWith(link.to);
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className={`nav-link${isActive ? " nav-link--active" : ""}`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
 
             {/* Avatar dropdown */}
             <div className="avatar-menu" ref={menuRef}>
@@ -75,6 +86,12 @@ export function Navbar() {
           </div>
         ) : (
           <div className="navbar-actions">
+            <Link
+              to="/"
+              className={`nav-link${location.pathname === "/" ? " nav-link--active" : ""}`}
+            >
+              Home
+            </Link>
             <Link to="/login" className="btn btn-ghost">Sign in</Link>
             <Link to="/signup" className="btn btn-primary">Get started</Link>
           </div>

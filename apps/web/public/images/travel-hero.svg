@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 460" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="640" y2="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B0F19" />
+      <stop offset="100%" stop-color="#111318" />
+    </linearGradient>
+    <radialGradient id="glowBlue" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowEmerald" cx="75%" cy="72%" r="40%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="routeLine" x1="120" y1="260" x2="510" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="55%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="460" rx="24" fill="url(#bgGrad)" />
+  <rect x="0.75" y="0.75" width="638.5" height="458.5" rx="23.25" stroke="rgba(255,255,255,0.1)" stroke-width="1.5" />
+  <rect width="640" height="460" rx="24" fill="url(#glowBlue)" />
+  <rect width="640" height="460" rx="24" fill="url(#glowEmerald)" />
+
+  <!-- Subtle coordinate grid -->
+  <g stroke="rgba(255,255,255,0.045)" stroke-width="1">
+    <line x1="80" y1="0" x2="80" y2="460" />
+    <line x1="180" y1="0" x2="180" y2="460" />
+    <line x1="280" y1="0" x2="280" y2="460" />
+    <line x1="380" y1="0" x2="380" y2="460" />
+    <line x1="480" y1="0" x2="480" y2="460" />
+    <line x1="580" y1="0" x2="580" y2="460" />
+    <line x1="0" y1="90" x2="640" y2="90" />
+    <line x1="0" y1="180" x2="640" y2="180" />
+    <line x1="0" y1="270" x2="640" y2="270" />
+    <line x1="0" y1="360" x2="640" y2="360" />
+  </g>
+
+  <!-- Stylized globe / horizon arcs -->
+  <circle cx="320" cy="240" r="165" stroke="rgba(255,255,255,0.08)" stroke-width="1.2" stroke-dasharray="4 6" />
+  <ellipse cx="320" cy="240" rx="165" ry="64" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+  <ellipse cx="320" cy="240" rx="78" ry="165" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+
+  <!-- Multi-city curved route -->
+  <path d="M126 286 C 195 160, 270 155, 326 222 C 378 284, 444 195, 514 148" stroke="url(#routeLine)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="8 7" />
+
+  <!-- Destination Nodes -->
+  <g>
+    <circle cx="126" cy="286" r="18" fill="#2563EB" fill-opacity="0.22" />
+    <circle cx="126" cy="286" r="8" fill="#3B82F6" stroke="#FFFFFF" stroke-width="2.5" />
+    <circle cx="326" cy="222" r="18" fill="#60A5FA" fill-opacity="0.22" />
+    <circle cx="326" cy="222" r="8" fill="#60A5FA" stroke="#FFFFFF" stroke-width="2.5" />
+    <circle cx="514" cy="148" r="18" fill="#10B981" fill-opacity="0.22" />
+    <circle cx="514" cy="148" r="8" fill="#10B981" stroke="#FFFFFF" stroke-width="2.5" />
+  </g>
+
+  <!-- Plane badge along route -->
+  <g transform="translate(232 164) rotate(-14)">
+    <rect x="-18" y="-14" width="36" height="28" rx="9" fill="#151821" stroke="rgba(255,255,255,0.22)" />
+    <path d="M-7 2 L0 -6 L7 2 L2 2 L2 7 L-2 7 L-2 2 Z" fill="#FFFFFF" />
+  </g>
+
+  <!-- Top-left Route Summary Card -->
+  <g transform="translate(36 38)">
+    <rect width="218" height="96" rx="14" fill="#151518" fill-opacity="0.95" stroke="rgba(255,255,255,0.14)" />
+    <rect x="16" y="16" width="54" height="18" rx="9" fill="rgba(37,99,235,0.22)" />
+    <text x="43" y="28" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="700" fill="#93C5FD">3 STOPS</text>
+    <text x="16" y="54" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Tokyo → Kyoto → Osaka</text>
+    <text x="16" y="75" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#A1A1AA">10 nights · 14 curated activities</text>
+  </g>
+
+  <!-- Bottom-right Budget & Packing Card -->
+  <g transform="translate(370 302)">
+    <rect width="234" height="118" rx="14" fill="#151518" fill-opacity="0.96" stroke="rgba(255,255,255,0.14)" />
+    <text x="18" y="28" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" fill="#A1A1AA">BUDGET TRACKER</text>
+    <text x="18" y="52" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">$2,480 <tspan font-size="12" font-weight="500" fill="#10B981">/ $3,000</tspan></text>
+    <rect x="18" y="66" width="198" height="8" rx="4" fill="rgba(255,255,255,0.08)" />
+    <rect x="18" y="66" width="160" height="8" rx="4" fill="#10B981" />
+    <circle cx="24" cy="94" r="5" fill="#10B981" />
+    <text x="36" y="98" font-family="Inter, system-ui, sans-serif" font-size="11" fill="#E4E4E7">Packing checklist: 18 / 20 packed</text>
+  </g>
+
+  <!-- Bottom-left Stop Pills -->
+  <g transform="translate(44 334)">
+    <rect width="176" height="44" rx="12" fill="#151518" fill-opacity="0.92" stroke="rgba(255,255,255,0.12)" />
+    <circle cx="22" cy="22" r="7" fill="#3B82F6" />
+    <text x="38" y="20" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">Stop 1 · Paris</text>
+    <text x="38" y="34" font-family="Inter, system-ui, sans-serif" font-size="10" fill="#A1A1AA">Jun 12 – Jun 16</text>
+  </g>
+
+  <!-- Top-right Share Pill -->
+  <g transform="translate(432 42)">
+    <rect width="170" height="42" rx="12" fill="#151518" fill-opacity="0.92" stroke="rgba(16,185,129,0.35)" />
+    <circle cx="20" cy="21" r="5" fill="#10B981" />
+    <text x="34" y="25" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">Public Link · 1.2k clones</text>
+  </g>
+</svg>

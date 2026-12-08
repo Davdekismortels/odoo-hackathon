@@ -6,6 +6,7 @@ import { ProtectedRoute, GuestRoute } from "./components/layout/ProtectedRoute";
 import { ErrorBoundary } from "./components/layout/ErrorBoundary";
 import { LoginPage } from "./pages/LoginPage";
 import { SignupPage } from "./pages/SignupPage";
+import { HomePage } from "./pages/HomePage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { TripListPage } from "./pages/TripListPage";
 import { CreateTripPage } from "./pages/CreateTripPage";
@@ -50,8 +51,8 @@ export default function App() {
         <BrowserRouter>
           <AuthInit>
             <Routes>
-              {/* Public redirects */}
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              {/* Public homepage */}
+              <Route path="/" element={<HomePage />} />
 
               {/* Guest-only routes (redirect if already logged in) */}
               <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
@@ -76,7 +77,7 @@ export default function App() {
               {/* Public itinerary — no auth needed */}
               <Route path="/p/:slug" element={<PublicTripPage />} />
               {/* Catch-all */}
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </AuthInit>
         </BrowserRouter>
