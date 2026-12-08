@@ -163,7 +163,16 @@ const activityData = [
 
 async function insertIgnore(table: any, values: Record<string, any>) {
   if (dbDialect === "mysql") {
-    await (db.insert(table).values(values) as any).ignore();
+    try {
+      await db.insert(table).values(values);
+    } catch (err: any) {
+      const code = err?.code || err?.cause?.code;
+      const errno = err?.errno || err?.cause?.errno;
+      if (code === "ER_DUP_ENTRY" || errno === 1062) {
+        return;
+      }
+      throw err;
+    }
   } else {
     await db.insert(table).values(values).onConflictDoNothing();
   }
