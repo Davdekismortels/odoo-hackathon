@@ -54,7 +54,7 @@ export const env = {
   MYSQL_HOST: (process.env.MYSQL_HOST || "").trim(),
   MYSQL_PORT: parseInt((process.env.MYSQL_PORT || "3306").trim(), 10),
   MYSQL_USER: (process.env.MYSQL_USER || "").trim(),
-  MYSQL_PASSWORD: (process.env.MYSQL_PASSWORD || "").replace(/[\r\n]+/g, ""),
+  MYSQL_PASSWORD: (process.env.MYSQL_PASSWORD || "").replace(/[\r\n]+/g, "").trim(),
   MYSQL_DATABASE: (process.env.MYSQL_DATABASE || "traveloop_db").trim(),
   MYSQL_SSL_CA: (process.env.MYSQL_SSL_CA || "").trim(),
   MYSQL_SSL_REJECT_UNAUTHORIZED: (process.env.MYSQL_SSL_REJECT_UNAUTHORIZED || "").trim() !== "false",
