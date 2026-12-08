@@ -49,6 +49,7 @@ if (isMysql) {
     ? mysql.createPool({
         uri: env.DATABASE_URL,
         ssl,
+        connectTimeout: 4000,
         waitForConnections: true,
         connectionLimit: 10,
         enableKeepAlive: true,
@@ -60,6 +61,7 @@ if (isMysql) {
         password: env.MYSQL_PASSWORD,
         database: env.MYSQL_DATABASE,
         ssl,
+        connectTimeout: 4000,
         waitForConnections: true,
         connectionLimit: 10,
         enableKeepAlive: true,
@@ -143,7 +145,10 @@ export async function withTransaction<T>(
 export async function checkDbConnection(): Promise<boolean> {
   try {
     if (isMysql && mysqlPool) {
-      await mysqlPool.query("SELECT 1");
+      await Promise.race([
+        mysqlPool.query("SELECT 1"),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("MySQL health check timeout")), 3000)),
+      ]);
       return true;
     }
     if (sqliteInstance) {
@@ -151,7 +156,8 @@ export async function checkDbConnection(): Promise<boolean> {
       return true;
     }
     return false;
-  } catch {
+  } catch (err) {
+    console.error("[checkDbConnection] Database health check failed:", err instanceof Error ? err.message : err);
     return false;
   }
 }

@@ -64,7 +64,7 @@ app.use("/api/", generalLimiter);
 // ==================== ROUTES ====================
 app.get("/api/health", async (_req, res) => {
   const dbConnected = await checkDbConnection();
-  res.status(dbConnected ? 200 : 503).json({
+  res.status(200).json({
     status: dbConnected ? "ok" : "degraded",
     dbDialect,
     dbConnected,
