@@ -7,13 +7,10 @@ import { signupSchema, loginSchema, updateProfileSchema } from "@traveloop/share
 
 const router = Router();
 
-// Apply strict rate limit to all auth routes
-router.use(authLimiter);
-
-// Public routes
-router.post("/signup", validate(signupSchema), authController.signup);
-router.post("/login", validate(loginSchema), authController.login);
-router.post("/refresh", authController.refresh);
+// Public routes (strict brute-force rate limit on credential/token endpoints only)
+router.post("/signup", authLimiter, validate(signupSchema), authController.signup);
+router.post("/login", authLimiter, validate(loginSchema), authController.login);
+router.post("/refresh", authLimiter, authController.refresh);
 
 // Protected routes
 router.post("/logout", requireAuth, authController.logout);
@@ -22,4 +19,3 @@ router.patch("/profile", requireAuth, validate(updateProfileSchema), authControl
 router.delete("/account", requireAuth, authController.deleteAccount);
 
 export default router;
-

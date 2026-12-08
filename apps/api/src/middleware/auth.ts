@@ -4,6 +4,7 @@ import type { ApiResponse } from "@traveloop/shared";
 
 // Extend Express Request with user
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       user?: {

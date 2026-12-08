@@ -1,4 +1,4 @@
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response } from "express";
 import * as authService from "../services/auth.service.js";
 import { findUserById, updateUser, softDeleteUser } from "../repositories/user.repository.js";
 import type { ApiResponse, User } from "@traveloop/shared";

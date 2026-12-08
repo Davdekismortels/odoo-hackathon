@@ -9,16 +9,18 @@ export function CreateTripPage() {
   const navigate = useNavigate();
   const createTrip = useCreateTrip();
 
-  const today = new Date().toISOString().split("T")[0];
-  const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
-
-  const [form, setForm] = useState({
-    name: "",
-    description: "",
-    startDate: today,
-    endDate: nextWeek,
-    budgetLimit: "",
-    currencyCode: "USD",
+  const [form, setForm] = useState(() => {
+    const now = Date.now();
+    const today = new Date(now).toISOString().split("T")[0];
+    const nextWeek = new Date(now + 7 * 86400000).toISOString().split("T")[0];
+    return {
+      name: "",
+      description: "",
+      startDate: today,
+      endDate: nextWeek,
+      budgetLimit: "",
+      currencyCode: "USD",
+    };
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 

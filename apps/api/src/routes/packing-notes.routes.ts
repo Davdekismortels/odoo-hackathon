@@ -3,7 +3,13 @@ import { requireAuth } from "../middleware/auth.js";
 import * as packingCtrl from "../controllers/packing.controller.js";
 import * as notesCtrl from "../controllers/notes.controller.js";
 import { validateRequest } from "../middleware/validateRequest.js";
-import { AddPackingItemSchema, TogglePackingItemSchema, AddNoteSchema, UpdateNoteSchema } from "../schemas/trip.schema.js";
+import {
+  AddPackingItemSchema,
+  TogglePackingItemSchema,
+  UpdatePackingItemSchema,
+  AddNoteSchema,
+  UpdateNoteSchema,
+} from "../schemas/trip.schema.js";
 
 const router = Router({ mergeParams: true });
 
@@ -14,7 +20,7 @@ router.get("/packing", packingCtrl.listItems);
 router.post("/packing", validateRequest(AddPackingItemSchema), packingCtrl.addItem);
 router.post("/packing/reset", packingCtrl.resetItems);
 router.patch("/packing/:itemId/toggle", validateRequest(TogglePackingItemSchema), packingCtrl.toggleItem);
-router.patch("/packing/:itemId", packingCtrl.editItem);
+router.patch("/packing/:itemId", validateRequest(UpdatePackingItemSchema), packingCtrl.editItem);
 router.delete("/packing/:itemId", packingCtrl.removeItem);
 
 // Notes

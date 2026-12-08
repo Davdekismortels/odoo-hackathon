@@ -1,6 +1,5 @@
-import { eq, and, gt } from "drizzle-orm";
-import { db } from "../db/index.js";
-import { users, sessions } from "../db/schema.js";
+import { eq, and, gt, isNull } from "drizzle-orm";
+import { db, users, sessions, toDbTimestamp } from "../db/index.js";
 
 export type NewUser = typeof users.$inferInsert;
 export type UserRow = typeof users.$inferSelect;
@@ -8,18 +7,28 @@ export type UserRow = typeof users.$inferSelect;
 // ==================== USER QUERIES ====================
 
 export async function findUserByEmail(email: string): Promise<UserRow | undefined> {
-  const results = db.select().from(users).where(eq(users.email, email)).limit(1).all();
+  const results = await db
+    .select()
+    .from(users)
+    .where(and(eq(users.email, email), isNull(users.deletedAt)))
+    .limit(1);
   return results[0];
 }
 
 export async function findUserById(id: string): Promise<UserRow | undefined> {
-  const results = db.select().from(users).where(eq(users.id, id)).limit(1).all();
+  const results = await db
+    .select()
+    .from(users)
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .limit(1);
   return results[0];
 }
 
 export async function createUser(data: NewUser): Promise<UserRow> {
-  db.insert(users).values(data).run();
-  return findUserById(data.id as string) as Promise<UserRow>;
+  await db.insert(users).values(data);
+  const created = await findUserById(data.id as string);
+  if (!created) throw new Error("Failed to create user");
+  return created;
 }
 
 // ==================== SESSION QUERIES ====================
@@ -28,51 +37,57 @@ export type NewSession = typeof sessions.$inferInsert;
 export type SessionRow = typeof sessions.$inferSelect;
 
 export async function createSession(data: NewSession): Promise<void> {
-  db.insert(sessions).values(data).run();
+  await db.insert(sessions).values(data);
 }
 
 export async function findValidSession(
   userId: string,
-  tokenHash: string
+  tokenHash: string,
+  sessionId?: string
 ): Promise<SessionRow | undefined> {
-  const now = new Date().toISOString();
-  const results = db
+  const now = toDbTimestamp();
+  const conditions = [
+    eq(sessions.userId, userId),
+    eq(sessions.refreshTokenHash, tokenHash),
+    eq(sessions.revoked, false),
+    gt(sessions.expiresAt, now),
+  ];
+  if (sessionId) {
+    conditions.push(eq(sessions.id, sessionId));
+  }
+  const results = await db
     .select()
     .from(sessions)
-    .where(
-      and(
-        eq(sessions.userId, userId),
-        eq(sessions.refreshTokenHash, tokenHash),
-        eq(sessions.revoked, false),
-        gt(sessions.expiresAt, now)
-      )
-    )
-    .limit(1)
-    .all();
+    .where(and(...conditions))
+    .limit(1);
   return results[0];
 }
 
 export async function revokeSession(id: string): Promise<void> {
-  db.update(sessions).set({ revoked: true }).where(eq(sessions.id, id)).run();
+  await db.update(sessions).set({ revoked: true }).where(eq(sessions.id, id));
 }
 
 export async function revokeAllUserSessions(userId: string): Promise<void> {
-  db.update(sessions).set({ revoked: true }).where(eq(sessions.userId, userId)).run();
+  await db.update(sessions).set({ revoked: true }).where(eq(sessions.userId, userId));
 }
 
 // ==================== PROFILE ====================
 
 export async function updateUser(
   id: string,
-  data: { fullName?: string; avatarUrl?: string; language?: string }
+  data: { fullName?: string; avatarUrl?: string | null; language?: string }
 ): Promise<UserRow | undefined> {
-  db.update(users).set(data).where(eq(users.id, id)).run();
+  await db
+    .update(users)
+    .set({ ...data, updatedAt: toDbTimestamp() })
+    .where(and(eq(users.id, id), isNull(users.deletedAt)));
   return findUserById(id);
 }
 
 export async function softDeleteUser(id: string): Promise<void> {
-  db.update(users)
-    .set({ deletedAt: new Date().toISOString() })
-    .where(eq(users.id, id))
-    .run();
+  const now = toDbTimestamp();
+  await db
+    .update(users)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(eq(users.id, id));
 }

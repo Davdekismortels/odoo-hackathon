@@ -18,16 +18,12 @@ export interface UpdateTripInput extends Partial<CreateTripInput> {
   status?: "planning" | "booked" | "completed" | "archived";
 }
 
-export function getTripsByUser(userId: string) {
-  const rows = tripRepo.findTripsByUser(userId);
-  return rows.map((t) => ({
-    ...t,
-    stopCount: tripRepo.countTripStops(t.id),
-  }));
+export async function getTripsByUser(userId: string) {
+  return tripRepo.findTripsWithStopCountByUser(userId);
 }
 
-export function getTripById(id: string, requestingUserId: string): TripRow {
-  const trip = tripRepo.findTripById(id);
+export async function getTripById(id: string, requestingUserId: string): Promise<TripRow> {
+  const trip = await tripRepo.findTripById(id);
   if (!trip) throw Object.assign(new Error("Trip not found"), { code: "NOT_FOUND" });
   if (trip.userId !== requestingUserId) {
     throw Object.assign(new Error("Access denied"), { code: "FORBIDDEN" });
@@ -35,7 +31,7 @@ export function getTripById(id: string, requestingUserId: string): TripRow {
   return trip;
 }
 
-export function createTrip(userId: string, input: CreateTripInput): TripRow {
+export async function createTrip(userId: string, input: CreateTripInput): Promise<TripRow> {
   if (new Date(input.startDate) > new Date(input.endDate)) {
     throw Object.assign(new Error("Start date must be before end date"), { code: "VALIDATION_ERROR" });
   }
@@ -52,8 +48,8 @@ export function createTrip(userId: string, input: CreateTripInput): TripRow {
   });
 }
 
-export function updateTrip(id: string, userId: string, input: UpdateTripInput): TripRow {
-  const trip = tripRepo.findTripById(id);
+export async function updateTrip(id: string, userId: string, input: UpdateTripInput): Promise<TripRow> {
+  const trip = await tripRepo.findTripById(id);
   if (!trip) throw Object.assign(new Error("Trip not found"), { code: "NOT_FOUND" });
   if (trip.userId !== userId) throw Object.assign(new Error("Access denied"), { code: "FORBIDDEN" });
 
@@ -61,14 +57,14 @@ export function updateTrip(id: string, userId: string, input: UpdateTripInput): 
     throw Object.assign(new Error("Start date must be before end date"), { code: "VALIDATION_ERROR" });
   }
 
-  return tripRepo.updateTrip(id, input) ?? trip;
+  return (await tripRepo.updateTrip(id, input)) ?? trip;
 }
 
-export function deleteTrip(id: string, userId: string): void {
-  const trip = tripRepo.findTripById(id);
+export async function deleteTrip(id: string, userId: string): Promise<void> {
+  const trip = await tripRepo.findTripById(id);
   if (!trip) throw Object.assign(new Error("Trip not found"), { code: "NOT_FOUND" });
   if (trip.userId !== userId) throw Object.assign(new Error("Access denied"), { code: "FORBIDDEN" });
-  tripRepo.softDeleteTrip(id);
+  await tripRepo.softDeleteTrip(id);
 }
 
 // ==================== STOP BUSINESS LOGIC ====================
@@ -84,20 +80,20 @@ export interface CreateStopInput {
   notes?: string;
 }
 
-export function getStopsForTrip(tripId: string, userId: string) {
-  const trip = tripRepo.findTripById(tripId);
+export async function getStopsForTrip(tripId: string, userId: string) {
+  const trip = await tripRepo.findTripById(tripId);
   if (!trip) throw Object.assign(new Error("Trip not found"), { code: "NOT_FOUND" });
   if (trip.userId !== userId) throw Object.assign(new Error("Access denied"), { code: "FORBIDDEN" });
   return tripRepo.findStopsByTrip(tripId);
 }
 
-export function addStop(tripId: string, userId: string, input: CreateStopInput): StopRow {
-  const trip = tripRepo.findTripById(tripId);
+export async function addStop(tripId: string, userId: string, input: CreateStopInput): Promise<StopRow> {
+  const trip = await tripRepo.findTripById(tripId);
   if (!trip) throw Object.assign(new Error("Trip not found"), { code: "NOT_FOUND" });
   if (trip.userId !== userId) throw Object.assign(new Error("Access denied"), { code: "FORBIDDEN" });
 
-  const existingStops = tripRepo.findStopsByTrip(tripId);
-  const orderIndex = existingStops.length; // append to end
+  const existingStops = await tripRepo.findStopsByTrip(tripId);
+  const orderIndex = existingStops.length;
 
   return tripRepo.createStop({
     id: crypto.randomUUID(),
@@ -114,24 +110,29 @@ export function addStop(tripId: string, userId: string, input: CreateStopInput):
   });
 }
 
-export function updateStop(stopId: string, tripId: string, userId: string, input: Partial<CreateStopInput>): StopRow {
-  const trip = tripRepo.findTripById(tripId);
+export async function updateStop(
+  stopId: string,
+  tripId: string,
+  userId: string,
+  input: Partial<CreateStopInput>
+): Promise<StopRow> {
+  const trip = await tripRepo.findTripById(tripId);
   if (!trip) throw Object.assign(new Error("Trip not found"), { code: "NOT_FOUND" });
   if (trip.userId !== userId) throw Object.assign(new Error("Access denied"), { code: "FORBIDDEN" });
 
-  const stop = tripRepo.findStopById(stopId);
+  const stop = await tripRepo.findStopById(stopId);
   if (!stop || stop.tripId !== tripId) throw Object.assign(new Error("Stop not found"), { code: "NOT_FOUND" });
 
-  return tripRepo.updateStop(stopId, input) ?? stop;
+  return (await tripRepo.updateStop(stopId, input)) ?? stop;
 }
 
-export function removeStop(stopId: string, tripId: string, userId: string): void {
-  const trip = tripRepo.findTripById(tripId);
+export async function removeStop(stopId: string, tripId: string, userId: string): Promise<void> {
+  const trip = await tripRepo.findTripById(tripId);
   if (!trip) throw Object.assign(new Error("Trip not found"), { code: "NOT_FOUND" });
   if (trip.userId !== userId) throw Object.assign(new Error("Access denied"), { code: "FORBIDDEN" });
 
-  const stop = tripRepo.findStopById(stopId);
+  const stop = await tripRepo.findStopById(stopId);
   if (!stop || stop.tripId !== tripId) throw Object.assign(new Error("Stop not found"), { code: "NOT_FOUND" });
 
-  tripRepo.deleteStop(stopId);
+  await tripRepo.deleteStop(stopId);
 }

@@ -28,16 +28,10 @@ export function getTripImageUrl(name: string, id: string, providedUrl?: string |
   
   const normalizedName = (name || "").toLowerCase().trim();
   const matchedKey = Object.keys(CITY_IMAGES).find((k) => normalizedName.includes(k));
-  
-  let baseUrl = "";
-  if (matchedKey) {
-    baseUrl = CITY_IMAGES[matchedKey];
-  } else {
-    // Generate consistent default based on trip ID
-    const hash = id.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    const coverIndex = hash % DEFAULT_COVERS.length;
-    baseUrl = DEFAULT_COVERS[coverIndex];
-  }
+  const hash = id.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  const baseUrl = matchedKey
+    ? CITY_IMAGES[matchedKey]
+    : DEFAULT_COVERS[hash % DEFAULT_COVERS.length];
   
   return `${baseUrl}&w=${width}`;
 }

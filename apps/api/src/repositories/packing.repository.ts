@@ -1,63 +1,65 @@
 import { eq, and } from "drizzle-orm";
-import { db } from "../db/index.js";
-import { packingItems } from "../db/schema.js";
+import { db, packingItems } from "../db/index.js";
 
-export function findPackingItems(tripId: string) {
-  return db
-    .select()
-    .from(packingItems)
-    .where(eq(packingItems.tripId, tripId))
-    .all();
+export async function findPackingItems(tripId: string) {
+  return db.select().from(packingItems).where(eq(packingItems.tripId, tripId));
 }
 
-export function createPackingItem(data: {
+export async function findPackingItemById(id: string, tripId: string) {
+  const rows = await db
+    .select()
+    .from(packingItems)
+    .where(and(eq(packingItems.id, id), eq(packingItems.tripId, tripId)))
+    .limit(1);
+  return rows[0];
+}
+
+export async function createPackingItem(data: {
   tripId: string;
   name: string;
   category: string;
   quantity: number;
 }) {
-  const row = {
+  const id = crypto.randomUUID();
+  await db.insert(packingItems).values({
+    id,
     tripId: data.tripId,
     name: data.name,
     category: data.category as typeof packingItems.$inferInsert["category"],
     quantity: data.quantity,
-  };
-  db.insert(packingItems).values(row).run();
-  return db
-    .select()
-    .from(packingItems)
-    .where(eq(packingItems.tripId, data.tripId))
-    .all()
-    .slice(-1)[0];
+  });
+  return findPackingItemById(id, data.tripId);
 }
 
-export function updatePackingItem(
+export async function updatePackingItem(
   id: string,
   tripId: string,
   data: { isPacked?: boolean; name?: string; quantity?: number; category?: string }
 ) {
-  db.update(packingItems)
+  await db
+    .update(packingItems)
     .set({
       ...(data.isPacked !== undefined ? { isPacked: !!data.isPacked } : {}),
       ...(data.name !== undefined ? { name: data.name } : {}),
       ...(data.quantity !== undefined ? { quantity: data.quantity } : {}),
-      ...(data.category !== undefined ? { category: data.category as typeof packingItems.$inferInsert["category"] } : {}),
+      ...(data.category !== undefined
+        ? { category: data.category as typeof packingItems.$inferInsert["category"] }
+        : {}),
     })
-    .where(and(eq(packingItems.id, id), eq(packingItems.tripId, tripId)))
-    .run();
-  return db.select().from(packingItems).where(eq(packingItems.id, id)).get();
+    .where(and(eq(packingItems.id, id), eq(packingItems.tripId, tripId)));
+  return findPackingItemById(id, tripId);
 }
 
-export function deletePackingItem(id: string, tripId: string): void {
-  db.delete(packingItems)
-    .where(and(eq(packingItems.id, id), eq(packingItems.tripId, tripId)))
-    .run();
+export async function deletePackingItem(id: string, tripId: string): Promise<void> {
+  await db
+    .delete(packingItems)
+    .where(and(eq(packingItems.id, id), eq(packingItems.tripId, tripId)));
 }
 
 /** Bulk reset: mark ALL items for a trip as unpacked in a single SQL UPDATE */
-export function resetAllPackingItems(tripId: string): void {
-  db.update(packingItems)
+export async function resetAllPackingItems(tripId: string): Promise<void> {
+  await db
+    .update(packingItems)
     .set({ isPacked: false })
-    .where(eq(packingItems.tripId, tripId))
-    .run();
+    .where(eq(packingItems.tripId, tripId));
 }

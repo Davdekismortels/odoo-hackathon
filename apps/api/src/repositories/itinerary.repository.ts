@@ -1,11 +1,19 @@
-import { eq } from "drizzle-orm";
-import { db, getRawDb } from "../db/index.js";
-import { stopActivities, activities } from "../db/schema.js";
+import { eq, and } from "drizzle-orm";
+import { db, stopActivities, activities, stops, withTransaction } from "../db/index.js";
 
 export type StopActivityRow = typeof stopActivities.$inferSelect;
 
+export async function findActivityById(activityId: string) {
+  const rows = await db
+    .select()
+    .from(activities)
+    .where(eq(activities.id, activityId))
+    .limit(1);
+  return rows[0];
+}
+
 /** All activities added to a specific stop, joined with activity details */
-export function findActivitiesForStop(stopId: string) {
+export async function findActivitiesForStop(stopId: string) {
   return db
     .select({
       id: stopActivities.id,
@@ -25,41 +33,89 @@ export function findActivitiesForStop(stopId: string) {
     })
     .from(stopActivities)
     .leftJoin(activities, eq(stopActivities.activityId, activities.id))
-    .where(eq(stopActivities.stopId, stopId))
-    .all();
+    .where(eq(stopActivities.stopId, stopId));
 }
 
-export function addActivityToStop(data: {
+export async function addActivityToStop(data: {
   stopId: string;
   activityId: string;
   customCost?: number;
   notes?: string;
 }) {
-  const row = {
+  const id = crypto.randomUUID();
+  await db.insert(stopActivities).values({
+    id,
     stopId: data.stopId,
     activityId: data.activityId,
     customCost: data.customCost,
     notes: data.notes,
-  };
-  db.insert(stopActivities).values(row).run();
-  // Fetch the last inserted row
-  const all = findActivitiesForStop(data.stopId);
-  return all[all.length - 1];
+  });
+
+  const rows = await db
+    .select({
+      id: stopActivities.id,
+      stopId: stopActivities.stopId,
+      activityId: stopActivities.activityId,
+      scheduledDate: stopActivities.scheduledDate,
+      customCost: stopActivities.customCost,
+      notes: stopActivities.notes,
+      activity: {
+        name: activities.name,
+        category: activities.category,
+        durationMin: activities.durationMin,
+        estimatedCost: activities.estimatedCost,
+        description: activities.description,
+        imageUrl: activities.imageUrl,
+      },
+    })
+    .from(stopActivities)
+    .leftJoin(activities, eq(stopActivities.activityId, activities.id))
+    .where(and(eq(stopActivities.id, id), eq(stopActivities.stopId, data.stopId)))
+    .limit(1);
+
+  return rows[0];
 }
 
-export function removeActivityFromStop(id: string): void {
-  db.delete(stopActivities).where(eq(stopActivities.id, id)).run();
+export async function removeActivityFromStop(id: string, stopId: string): Promise<boolean> {
+  const existing = await db
+    .select({ id: stopActivities.id })
+    .from(stopActivities)
+    .where(and(eq(stopActivities.id, id), eq(stopActivities.stopId, stopId)))
+    .limit(1);
+
+  if (existing.length === 0) {
+    return false;
+  }
+
+  await db
+    .delete(stopActivities)
+    .where(and(eq(stopActivities.id, id), eq(stopActivities.stopId, stopId)));
+  return true;
 }
 
-/** Update the orderIndex of multiple stops (for drag-drop reorder) */
-export function reorderStops(updates: Array<{ id: string; orderIndex: number }>): void {
-  const raw = getRawDb();
-  const stmt = raw.prepare("UPDATE stops SET order_index = ? WHERE id = ?");
-  const runAll = raw.transaction((rows: Array<{ id: string; orderIndex: number }>) => {
-    for (const row of rows) {
-      stmt.run(row.orderIndex, row.id);
+/** Update the orderIndex of stops belonging strictly to tripId inside a transaction */
+export async function reorderStops(
+  tripId: string,
+  updates: Array<{ id: string; orderIndex: number }>
+): Promise<void> {
+  await withTransaction(async (tx) => {
+    const tripStops = await tx
+      .select({ id: stops.id })
+      .from(stops)
+      .where(eq(stops.tripId, tripId));
+
+    const validStopIds = new Set(tripStops.map((s) => s.id));
+    for (const row of updates) {
+      if (!validStopIds.has(row.id)) {
+        throw Object.assign(new Error("Stop does not belong to this trip"), { code: "FORBIDDEN" });
+      }
+    }
+
+    for (const row of updates) {
+      await tx
+        .update(stops)
+        .set({ orderIndex: row.orderIndex })
+        .where(and(eq(stops.id, row.id), eq(stops.tripId, tripId)));
     }
   });
-  runAll(updates);
 }
-

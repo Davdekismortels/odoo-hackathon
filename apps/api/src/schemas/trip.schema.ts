@@ -1,11 +1,23 @@
 import { z } from "zod";
 
+const httpUrlSchema = z
+  .string()
+  .url("Invalid URL")
+  .refine((val) => {
+    try {
+      const protocol = new URL(val).protocol;
+      return protocol === "http:" || protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "URL must use http or https protocol");
+
 const BaseCreateTripSchema = z.object({
   name: z.string().min(1, "Trip name is required").max(100),
   description: z.string().max(1000).optional(),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (YYYY-MM-DD)"),
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (YYYY-MM-DD)"),
-  coverImageUrl: z.string().url().optional(),
+  coverImageUrl: httpUrlSchema.optional(),
   budgetLimit: z.number().min(0).optional(),
   currencyCode: z.string().length(3).optional(),
 });
@@ -80,3 +92,14 @@ export const AddPackingItemSchema = z.object({
 export const TogglePackingItemSchema = z.object({
   isPacked: z.boolean(),
 });
+
+export const UpdatePackingItemSchema = z
+  .object({
+    name: z.string().min(1, "Item name is required").max(120).trim().optional(),
+    category: z.enum(["clothing", "documents", "electronics", "toiletries", "medication", "misc"]).optional(),
+    quantity: z.number().int().min(1).max(1000).optional(),
+    isPacked: z.boolean().optional(),
+  })
+  .refine((d) => Object.keys(d).length > 0, {
+    message: "At least one field must be provided",
+  });

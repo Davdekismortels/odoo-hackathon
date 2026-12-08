@@ -1,56 +1,61 @@
 import * as packingRepo from "../repositories/packing.repository.js";
 import * as tripRepo from "../repositories/trip.repository.js";
 
-function assertTripOwner(tripId: string, userId: string) {
-  const trip = tripRepo.findTripById(tripId);
+async function assertTripOwner(tripId: string, userId: string) {
+  const trip = await tripRepo.findTripById(tripId);
   if (!trip || trip.userId !== userId) {
     throw Object.assign(new Error("Trip not found"), { code: "NOT_FOUND" });
   }
 }
 
-export function listItems(tripId: string, userId: string) {
-  assertTripOwner(tripId, userId);
-  const items = packingRepo.findPackingItems(tripId);
+export async function listItems(tripId: string, userId: string) {
+  await assertTripOwner(tripId, userId);
+  const items = await packingRepo.findPackingItems(tripId);
   const total = items.length;
   const packed = items.filter((i) => i.isPacked).length;
   return { items, stats: { total, packed, percent: total ? Math.round((packed / total) * 100) : 0 } };
 }
 
-export function addItem(
+export async function addItem(
   tripId: string,
   userId: string,
   name: string,
   category: string,
   quantity: number
 ) {
-  assertTripOwner(tripId, userId);
+  await assertTripOwner(tripId, userId);
   return packingRepo.createPackingItem({ tripId, name, category, quantity });
 }
 
-export function toggleItem(tripId: string, userId: string, itemId: string, isPacked: boolean) {
-  assertTripOwner(tripId, userId);
-  return packingRepo.updatePackingItem(itemId, tripId, { isPacked });
+export async function toggleItem(tripId: string, userId: string, itemId: string, isPacked: boolean) {
+  await assertTripOwner(tripId, userId);
+  const updated = await packingRepo.updatePackingItem(itemId, tripId, { isPacked });
+  if (!updated) throw Object.assign(new Error("Packing item not found"), { code: "NOT_FOUND" });
+  return updated;
 }
 
-export function editItem(
+export async function editItem(
   tripId: string,
   userId: string,
   itemId: string,
-  data: { name?: string; quantity?: number; category?: string }
+  data: { name?: string; quantity?: number; category?: string; isPacked?: boolean }
 ) {
-  assertTripOwner(tripId, userId);
-  return packingRepo.updatePackingItem(itemId, tripId, data);
+  await assertTripOwner(tripId, userId);
+  const updated = await packingRepo.updatePackingItem(itemId, tripId, data);
+  if (!updated) throw Object.assign(new Error("Packing item not found"), { code: "NOT_FOUND" });
+  return updated;
 }
 
-export function removeItem(tripId: string, userId: string, itemId: string) {
-  assertTripOwner(tripId, userId);
-  packingRepo.deletePackingItem(itemId, tripId);
+export async function removeItem(tripId: string, userId: string, itemId: string) {
+  await assertTripOwner(tripId, userId);
+  const existing = await packingRepo.findPackingItemById(itemId, tripId);
+  if (!existing) throw Object.assign(new Error("Packing item not found"), { code: "NOT_FOUND" });
+  await packingRepo.deletePackingItem(itemId, tripId);
 }
 
 // Reset — unpack all items for a trip in a single SQL UPDATE
-export function resetItems(tripId: string, userId: string) {
-  assertTripOwner(tripId, userId);
-  packingRepo.resetAllPackingItems(tripId);
+export async function resetItems(tripId: string, userId: string) {
+  await assertTripOwner(tripId, userId);
+  await packingRepo.resetAllPackingItems(tripId);
   return listItems(tripId, userId);
 }
-

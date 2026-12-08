@@ -9,11 +9,11 @@ function slugify(name: string): string {
     .replace(/(^-|-$)/g, "")
     .slice(0, 40);
   const rand = Math.random().toString(36).slice(2, 8);
-  return `${base}-${rand}`;
+  return `${base || "trip"}-${rand}`;
 }
 
-function assertOwner(tripId: string, userId: string) {
-  const trip = tripRepo.findTripById(tripId);
+async function assertOwner(tripId: string, userId: string) {
+  const trip = await tripRepo.findTripById(tripId);
   if (!trip || trip.userId !== userId) {
     throw Object.assign(new Error("Trip not found"), { code: "NOT_FOUND" });
   }
@@ -22,42 +22,42 @@ function assertOwner(tripId: string, userId: string) {
 
 // ==================== PUBLISH ====================
 
-export function publish(tripId: string, userId: string) {
-  const trip = assertOwner(tripId, userId);
+export async function publish(tripId: string, userId: string) {
+  const trip = await assertOwner(tripId, userId);
 
   // Already published? Return existing slug
-  const existing = publicRepo.findPublicByTripId(tripId);
+  const existing = await publicRepo.findPublicByTripId(tripId);
   if (existing) return existing;
 
   const slug = slugify(trip.name);
-  tripRepo.updateTrip(tripId, { isPublic: true });
+  await tripRepo.updateTrip(tripId, { isPublic: true });
   return publicRepo.createPublicEntry(tripId, slug);
 }
 
-export function unpublish(tripId: string, userId: string) {
-  assertOwner(tripId, userId);
-  publicRepo.deletePublicEntry(tripId);
-  tripRepo.updateTrip(tripId, { isPublic: false });
+export async function unpublish(tripId: string, userId: string) {
+  await assertOwner(tripId, userId);
+  await publicRepo.deletePublicEntry(tripId);
+  await tripRepo.updateTrip(tripId, { isPublic: false });
 }
 
 // ==================== PUBLIC VIEW ====================
 
-export function getPublicTrip(slug: string) {
-  const data = publicRepo.getPublicTripData(slug);
+export async function getPublicTrip(slug: string) {
+  const data = await publicRepo.getPublicTripData(slug);
   if (!data) throw Object.assign(new Error("Itinerary not found"), { code: "NOT_FOUND" });
-  publicRepo.incrementViewCount(slug);
+  await publicRepo.incrementViewCount(slug);
   return data;
 }
 
 // ==================== CLONE ====================
 
-export function cloneTrip(slug: string, userId: string) {
-  const data = publicRepo.getPublicTripData(slug);
+export async function cloneTrip(slug: string, userId: string) {
+  const data = await publicRepo.getPublicTripData(slug);
   if (!data) throw Object.assign(new Error("Itinerary not found"), { code: "NOT_FOUND" });
 
   const { trip } = data;
   const newId = crypto.randomUUID();
-  tripRepo.createTrip({
+  const created = await tripRepo.createTrip({
     id: newId,
     userId,
     name: `${trip.name} (copy)`,
@@ -69,20 +69,20 @@ export function cloneTrip(slug: string, userId: string) {
     status: "planning",
   });
 
-  publicRepo.incrementCloneCount(slug);
-  return tripRepo.findTripById(newId)!;
+  await publicRepo.incrementCloneCount(slug);
+  return created;
 }
 
 // ==================== ADMIN ====================
 
-export function getStats() {
+export async function getStats() {
   return publicRepo.getAdminStats();
 }
 
-export function getTrending(limit = 8) {
+export async function getTrending(limit = 8) {
   return publicRepo.getTrendingPublic(limit);
 }
 
-export function getAdminUsers(search?: string) {
+export async function getAdminUsers(search?: string) {
   return publicRepo.getAdminUsers(search);
 }

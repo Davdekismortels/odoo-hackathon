@@ -1,5 +1,17 @@
 import { z } from "zod";
 
+const httpUrlSchema = z
+  .string()
+  .url("Invalid URL")
+  .refine((val) => {
+    try {
+      const protocol = new URL(val).protocol;
+      return protocol === "http:" || protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "URL must use http or https protocol");
+
 // ==================== AUTH SCHEMAS ====================
 
 export const signupSchema = z.object({
@@ -53,7 +65,7 @@ export const updateTripSchema = z.object({
   endDate: z.string().date().optional(),
   budgetLimit: z.number().positive().max(1e9).optional().nullable(),
   currencyCode: z.string().length(3).optional(),
-  coverImageUrl: z.string().url().optional().nullable(),
+  coverImageUrl: httpUrlSchema.optional().nullable(),
   status: z.enum(["planning", "booked", "completed", "archived"]).optional(),
 });
 
@@ -61,7 +73,7 @@ export const updateTripSchema = z.object({
 
 export const updateProfileSchema = z.object({
   fullName: z.string().min(2).max(120).trim().optional(),
-  avatarUrl: z.string().url().optional().nullable(),
+  avatarUrl: httpUrlSchema.optional().nullable(),
   language: z.string().min(2).max(10).optional(),
 });
 

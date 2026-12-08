@@ -1,48 +1,82 @@
-import { eq, and, isNull, desc } from "drizzle-orm";
-import { db } from "../db/index.js";
-import { trips, stops, cities, countries } from "../db/schema.js";
+import { eq, and, isNull, desc, sql } from "drizzle-orm";
+import { db, trips, stops, cities, toDbTimestamp } from "../db/index.js";
 
 export type TripRow = typeof trips.$inferSelect;
 export type NewTrip = typeof trips.$inferInsert;
 
 // ==================== TRIPS ====================
 
-export function findTripsByUser(userId: string): TripRow[] {
+export async function findTripsByUser(userId: string): Promise<TripRow[]> {
   return db
     .select()
     .from(trips)
     .where(and(eq(trips.userId, userId), isNull(trips.deletedAt)))
-    .orderBy(desc(trips.createdAt))
-    .all();
+    .orderBy(desc(trips.createdAt));
 }
 
-export function findTripById(id: string): TripRow | undefined {
-  return db
+export async function findTripsWithStopCountByUser(
+  userId: string
+): Promise<Array<TripRow & { stopCount: number }>> {
+  const rows = await db
+    .select({
+      id: trips.id,
+      userId: trips.userId,
+      name: trips.name,
+      description: trips.description,
+      startDate: trips.startDate,
+      endDate: trips.endDate,
+      coverImageUrl: trips.coverImageUrl,
+      budgetLimit: trips.budgetLimit,
+      currencyCode: trips.currencyCode,
+      isPublic: trips.isPublic,
+      status: trips.status,
+      createdAt: trips.createdAt,
+      updatedAt: trips.updatedAt,
+      deletedAt: trips.deletedAt,
+      stopCount: sql<number>`count(${stops.id})`,
+    })
+    .from(trips)
+    .leftJoin(stops, eq(stops.tripId, trips.id))
+    .where(and(eq(trips.userId, userId), isNull(trips.deletedAt)))
+    .groupBy(trips.id)
+    .orderBy(desc(trips.createdAt));
+
+  return rows.map((row) => ({
+    ...row,
+    stopCount: Number(row.stopCount ?? 0),
+  }));
+}
+
+export async function findTripById(id: string): Promise<TripRow | undefined> {
+  const rows = await db
     .select()
     .from(trips)
     .where(and(eq(trips.id, id), isNull(trips.deletedAt)))
-    .limit(1)
-    .all()[0];
+    .limit(1);
+  return rows[0];
 }
 
-export function createTrip(data: NewTrip): TripRow {
-  db.insert(trips).values(data).run();
-  return findTripById(data.id as string)!;
+export async function createTrip(data: NewTrip): Promise<TripRow> {
+  await db.insert(trips).values(data);
+  const created = await findTripById(data.id as string);
+  if (!created) throw new Error("Failed to create trip");
+  return created;
 }
 
-export function updateTrip(id: string, data: Partial<NewTrip>): TripRow | undefined {
-  db.update(trips)
-    .set({ ...data, updatedAt: new Date().toISOString() })
-    .where(eq(trips.id, id))
-    .run();
+export async function updateTrip(id: string, data: Partial<NewTrip>): Promise<TripRow | undefined> {
+  await db
+    .update(trips)
+    .set({ ...data, updatedAt: toDbTimestamp() })
+    .where(and(eq(trips.id, id), isNull(trips.deletedAt)));
   return findTripById(id);
 }
 
-export function softDeleteTrip(id: string): void {
-  db.update(trips)
-    .set({ deletedAt: new Date().toISOString() })
-    .where(eq(trips.id, id))
-    .run();
+export async function softDeleteTrip(id: string): Promise<void> {
+  const now = toDbTimestamp();
+  await db
+    .update(trips)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(eq(trips.id, id));
 }
 
 // ==================== STOPS ====================
@@ -50,8 +84,10 @@ export function softDeleteTrip(id: string): void {
 export type StopRow = typeof stops.$inferSelect;
 export type NewStop = typeof stops.$inferInsert;
 
-export function findStopsByTrip(tripId: string): (StopRow & { city: { name: string; countryCode: string | null } })[] {
-  return db
+export async function findStopsByTrip(
+  tripId: string
+): Promise<(StopRow & { city: { name: string; countryCode: string | null } | null })[]> {
+  const rows = await db
     .select({
       id: stops.id,
       tripId: stops.tripId,
@@ -70,31 +106,36 @@ export function findStopsByTrip(tripId: string): (StopRow & { city: { name: stri
     .from(stops)
     .leftJoin(cities, eq(stops.cityId, cities.id))
     .where(eq(stops.tripId, tripId))
-    .orderBy(stops.orderIndex)
-    .all() as (StopRow & { city: { name: string; countryCode: string | null } })[];
+    .orderBy(stops.orderIndex);
+
+  return rows;
 }
 
-export function findStopById(id: string): StopRow | undefined {
-  return db.select().from(stops).where(eq(stops.id, id)).limit(1).all()[0];
+export async function findStopById(id: string): Promise<StopRow | undefined> {
+  const rows = await db.select().from(stops).where(eq(stops.id, id)).limit(1);
+  return rows[0];
 }
 
-export function createStop(data: NewStop): StopRow {
-  db.insert(stops).values(data).run();
-  return findStopById(data.id as string)!;
+export async function createStop(data: NewStop): Promise<StopRow> {
+  await db.insert(stops).values(data);
+  const created = await findStopById(data.id as string);
+  if (!created) throw new Error("Failed to create stop");
+  return created;
 }
 
-export function updateStop(id: string, data: Partial<NewStop>): StopRow | undefined {
-  db.update(stops).set(data).where(eq(stops.id, id)).run();
+export async function updateStop(id: string, data: Partial<NewStop>): Promise<StopRow | undefined> {
+  await db.update(stops).set(data).where(eq(stops.id, id));
   return findStopById(id);
 }
 
-export function deleteStop(id: string): void {
-  db.delete(stops).where(eq(stops.id, id)).run();
+export async function deleteStop(id: string): Promise<void> {
+  await db.delete(stops).where(eq(stops.id, id));
 }
 
-import { sql } from "drizzle-orm";
-
-export function countTripStops(tripId: string): number {
-  const result = db.select({ count: sql<number>`count(*)` }).from(stops).where(eq(stops.tripId, tripId)).all();
-  return result[0].count;
+export async function countTripStops(tripId: string): Promise<number> {
+  const result = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(stops)
+    .where(eq(stops.tripId, tripId));
+  return Number(result[0]?.count ?? 0);
 }

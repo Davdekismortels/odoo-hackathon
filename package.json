@@ -15,7 +15,7 @@
     "db:seed": "npm run db:seed --workspace=apps/api",
     "build": "npm run build --workspace=packages/shared && npm run build --workspace=apps/api && npm run build --workspace=apps/web",
     "lint": "eslint . --ext .ts,.tsx",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "npm run typecheck --workspaces"
   },
   "engines": {
     "node": ">=20"

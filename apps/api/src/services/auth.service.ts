@@ -1,6 +1,7 @@
 import { hashPassword, verifyPassword } from "../utils/password.js";
-import { signAccessToken, signRefreshToken } from "../utils/jwt.js";
-import { hashToken, generateToken, addDays } from "../utils/crypto.js";
+import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../utils/jwt.js";
+import { hashToken, addDays } from "../utils/crypto.js";
+import { toDbTimestamp } from "../db/index.js";
 import * as userRepo from "../repositories/user.repository.js";
 import type { SignupInput, LoginInput } from "@traveloop/shared";
 
@@ -25,12 +26,9 @@ export async function signup(
   input: SignupInput,
   meta: { ipAddress?: string; userAgent?: string }
 ): Promise<AuthResult> {
-  // Check if email is taken
   const existing = await userRepo.findUserByEmail(input.email);
   if (existing) {
-    const err = new Error("Email already in use");
-    (err as NodeJS.ErrnoException).code = "CONFLICT";
-    throw err;
+    throw Object.assign(new Error("Email already in use"), { code: "CONFLICT" });
   }
 
   const passwordHash = await hashPassword(input.password);
@@ -87,21 +85,22 @@ export async function refresh(
   meta: { ipAddress?: string; userAgent?: string }
 ): Promise<AuthTokens> {
   let userId: string;
+  let sessionId: string;
   try {
-    const { verifyRefreshToken } = await import("../utils/jwt.js");
     const payload = verifyRefreshToken(refreshToken);
     userId = payload.sub;
+    sessionId = payload.jti;
   } catch {
     throw Object.assign(new Error("Invalid refresh token"), { code: "UNAUTHORIZED" });
   }
 
   const tokenHash = hashToken(refreshToken);
-  const session = await userRepo.findValidSession(userId, tokenHash);
+  const session = await userRepo.findValidSession(userId, tokenHash, sessionId);
   if (!session) {
     throw Object.assign(new Error("Session not found or expired"), { code: "UNAUTHORIZED" });
   }
 
-  // Rotate: revoke old session, issue new tokens
+  // Rotate: revoke old session, verify active user, issue new tokens
   await userRepo.revokeSession(session.id);
   const user = await userRepo.findUserById(userId);
   if (!user) throw Object.assign(new Error("User not found"), { code: "UNAUTHORIZED" });
@@ -124,18 +123,20 @@ async function createSessionTokens(
   const user = await userRepo.findUserById(userId);
   if (!user) throw new Error("User not found");
 
+  const sessionId = crypto.randomUUID();
+
   const accessToken = signAccessToken({
     sub: user.id,
     email: user.email,
     role: user.role as "user" | "admin",
   });
 
-  const refreshToken = generateToken(32);
+  const refreshToken = signRefreshToken(user.id, sessionId);
   const refreshTokenHash = hashToken(refreshToken);
-  const expiresAt = addDays(new Date(), 7).toISOString();
+  const expiresAt = toDbTimestamp(addDays(new Date(), 7));
 
   await userRepo.createSession({
-    id: crypto.randomUUID(),
+    id: sessionId,
     userId: user.id,
     refreshTokenHash,
     expiresAt,
